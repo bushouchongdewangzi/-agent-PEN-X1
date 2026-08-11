@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>手电筒产品分析平台</title>
+  <style>
+    :root { --bg:#0f0f14; --panel:#1a1a24; --border:#2a2a3a; --text:#e0e0e0; --dim:#888; --accent:#ff8c42; --accent2:#4da6ff; --green:#4caf84; --red:#e0556a; --radius:8px; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; overflow:hidden; }
+    .sidebar { width:280px; min-width:280px; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+    .sidebar-header { padding:20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+    .sidebar-header h1 { font-size:15px; font-weight:600; }
+    .logo { width:32px; height:32px; background:var(--accent); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .product-list { flex:1; overflow-y:auto; padding:8px; }
+    .product-item { padding:12px; border-radius:var(--radius); cursor:pointer; margin-bottom:2px; border:1px solid transparent; transition:all .15s; }
+    .product-item:hover { background:rgba(255,255,255,.03); }
+    .product-item.active { background:rgba(255,140,66,.08); border-color:var(--accent); }
+    .product-item .name { font-weight:500; font-size:13px; }
+    .product-item .meta { font-size:11px; color:var(--dim); margin-top:2px; }
+    .sidebar-footer { padding:12px; border-top:1px solid var(--border); }
+    .btn { width:100%; padding:10px 16px; border:1px solid var(--border); border-radius:var(--radius); cursor:pointer; font-size:13px; font-weight:500; transition:all .15s; background:transparent; color:var(--text); text-align:center; }
+    .btn:hover { border-color:var(--accent); }
+    .btn.primary { background:var(--accent); color:#1a1a1a; border:none; }
+    .btn.primary:hover { filter:brightness(1.1); }
+    .btn.accent2 { background:var(--accent2); color:#fff; border:none; }
+    .btn.green { background:var(--green); color:#fff; border:none; }
+    .btn.danger { border-color:var(--red); color:var(--red); }
+    .btn.small { width:auto; padding:6px 14px; font-size:12px; }
+    .btn-group { display:flex; gap:6px; flex-wrap:wrap; }
+
+    .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+    .toolbar { padding:10px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; min-height:50px; }
+    .tabs { display:flex; gap:2px; }
+    .tab { padding:8px 18px; border-radius:var(--radius); cursor:pointer; font-size:13px; font-weight:500; border:1px solid transparent; background:transparent; color:var(--dim); }
+    .tab.active { background:var(--panel); border-color:var(--border); color:var(--text); }
+    .tab:hover:not(.active) { color:var(--text); }
+    .content { flex:1; overflow-y:auto; padding:24px; }
+
+    .form-section { margin-bottom:24px; }
+    .form-section h3 { font-size:12px; text-transform:uppercase; color:var(--dim); letter-spacing:1px; margin-bottom:10px; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .form-group { display:flex; flex-direction:column; gap:3px; }
+    .form-group.full { grid-column:1/-1; }
+    .form-group label { font-size:11px; color:var(--dim); font-weight:500; }
+    .form-group input, .form-group textarea, .form-group select { padding:9px 12px; border:1px solid var(--border); border-radius:6px; font-size:13px; background:var(--bg); color:var(--text); font-family:inherit; }
+    .form-group input:focus, .form-group textarea:focus { border-color:var(--accent); outline:none; }
+    .form-group textarea { min-height:80px; resize:vertical; }
+    .comp-row { display:flex; gap:8px; align-items:center; margin-bottom:5px; }
+    .comp-row input { flex:1; }
+    .comp-row .rm-btn { background:transparent; border:1px solid var(--border); color:var(--dim); padding:4px 8px; border-radius:4px; cursor:pointer; font-size:11px; }
+    .comp-row .rm-btn:hover { color:var(--red); border-color:var(--red); }
+
+    .report-frame { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:30px; max-width:900px; line-height:1.7; font-size:14px; }
+    .report-frame h1,.report-frame h2,.report-frame h3 { color:var(--accent); margin:18px 0 10px; }
+    .report-frame h1 { font-size:20px; margin-top:0; }
+    .report-frame h2 { font-size:16px; border-bottom:1px solid var(--border); padding-bottom:5px; }
+    .report-frame table { width:100%; border-collapse:collapse; margin:10px 0; font-size:12px; }
+    .report-frame th { background:rgba(255,140,66,.1); padding:7px 9px; text-align:left; font-weight:600; color:var(--accent); }
+    .report-frame td { padding:7px 9px; border-bottom:1px solid var(--border); }
+    .report-frame hr { border-color:var(--border); margin:16px 0; }
+    .report-frame pre { background:var(--bg); padding:12px; border-radius:6px; overflow-x:auto; font-size:12px; }
+    .report-frame code { background:var(--bg); padding:1px 5px; border-radius:3px; font-size:12px; }
+
+    .empty-state { text-align:center; padding:60px 20px; color:var(--dim); }
+    .empty-state .icon { font-size:42px; margin-bottom:14px; }
+    .empty-state p { font-size:13px; line-height:1.6; }
+
+    .toast { position:fixed; bottom:24px; right:24px; padding:10px 18px; border-radius:var(--radius); font-size:13px; animation:slideIn .3s; z-index:999; }
+    .toast.success { background:var(--green); color:#fff; }
+    .toast.error { background:var(--red); color:#fff; }
+    @keyframes slideIn { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header"><div class="logo">🔦</div><h1>产品分析平台</h1></div>
+    <div class="product-list" id="productList"></div>
+    <div class="sidebar-footer"><button class="btn primary" onclick="newProduct()">+ 新建产品</button></div>
+  </aside>
+
+  <div class="main">
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="tab active" data-tab="edit" onclick="switchTab('edit')">📝 产品资料</button>
+        <button class="tab" data-tab="report" onclick="switchTab('report')">📊 分析报告</button>
+      </div>
+      <div class="btn-group" id="toolbarActions"></div>
+    </div>
+    <div class="content" id="mainContent"></div>
+  </div>
+
+  <script>
+    let curId=null, curTab='edit', products=[];
+    const S=(s)=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+    async function loadList(){
+      const r=await fetch('/api/products/'); products=(await r.json()).products; renderList(); }
+    function renderList(){
+      const el=document.getElementById('productList');
+      if(!products.length){el.innerHTML='<div class="empty-state"><div class="icon">📋</div><p>暂无产品<br><small>点击下方按钮创建</small></p></div>';return;}
+      el.innerHTML=products.map(p=>`<div class="product-item ${p.id===curId?'active':''}" onclick="select(${p.id})"><div class="name">${S(p.name||'未命名')}</div><div class="meta">${S(p.target_market||'')} · ${S(p.target_price||'')}${p.has_report?' ✅':''}</div></div>`).join('');
+    }
+    async function select(id){curId=id;renderList();curTab='edit';loadForm();switchTabUI('edit');}
+    async function newProduct(){curId=null;renderList();const r=await fetch('/api/template/');renderForm(await r.json(),true);switchTabUI('edit');}
+    async function loadForm(){const r=await fetch('/api/products/'+curId+'/');renderForm(await r.json(),false);}
+
+    function renderForm(d,isNew){
+      document.getElementById('toolbarActions').innerHTML=`
+        <button class="btn primary small" onclick="save()">💾 保存</button>
+        <button class="btn accent2 small" onclick="runAnalysis()" ${isNew?'disabled':''}>⚡ 运行分析</button>
+        <button class="btn small" onclick="del()" style="background:var(--red);color:#fff;border:none;" ${isNew?'disabled':''}>🗑 删除</button>`;
+      document.getElementById('mainContent').innerHTML=`
+        <div class="form-section"><h3>基本信息</h3><div class="form-grid">
+          <div class="form-group"><label>产品名称 *</label><input id="f_name" value="${S(d.name||'')}" placeholder="例: PEN-X1"></div>
+          <div class="form-group"><label>产品类型</label><select id="f_type">${['pen_light:笔式手电筒','edc:EDC手电筒','tactical:战术手电筒','headlamp:头灯','keychain:钥匙扣灯','other:其他'].map(o=>{const[v,l]=o.split(':');return `<option value="${v}" ${d.product_type===v?'selected':''}>${l}</option>`}).join('')}</select></div>
+          <div class="form-group"><label>目标市场</label><input id="f_market" value="${S(d.target_market||'北美亚马逊')}"></div>
+          <div class="form-group"><label>目标售价</label><input id="f_price" value="${S(d.target_price||'')}" placeholder="$34.95"></div>
+          <div class="form-group"><label>BOM成本</label><input id="f_bom" value="${S(d.bom_cost||'')}" placeholder="不含电池 ¥48.6"></div>
+          <div class="form-group full"><label>核心卖点</label><input id="f_feature" value="${S(d.key_feature||'')}" placeholder="一句话描述核心差异化卖点"></div>
+        </div></div>
+        <div class="form-section"><h3>技术方案</h3><div class="form-grid">
+          <div class="form-group full"><label>技术方案概述</label><input id="f_tech" value="${S(d.tech_solution||'')}" placeholder="例: BOOST升压驱动+电池自动识别+机械补偿"></div>
+          <div class="form-group full"><label>技术详情</label><textarea id="f_techd">${S(d.tech_details||'')}</textarea></div>
+        </div></div>
+        <div class="form-section"><h3>竞品信息</h3>
+          <div id="compList">${(d.competitors||['','','','']).map((c,i)=>`<div class="comp-row"><span style="font-size:11px;color:var(--dim);min-width:16px;">#${i+1}</span><input class="comp-inp" value="${S(c||'')}" placeholder="竞品名称+型号"><button class="rm-btn" onclick="this.parentElement.remove()">✕</button></div>`).join('')}</div>
+          <button class="btn small" style="margin-top:6px;" onclick="addComp()">+ 添加竞品</button>
+        </div>
+        <div class="form-section"><h3>市场与用户</h3><div class="form-grid">
+          <div class="form-group full"><label>目标用户画像</label><textarea id="f_user">${S(d.user_profile||'')}</textarea></div>
+          <div class="form-group full"><label>其他备注</label><textarea id="f_notes">${S(d.notes||'')}</textarea></div>
+        </div></div>`;
+    }
+
+    function addComp(){const el=document.getElementById('compList');const n=el.querySelectorAll('.comp-inp').length+1;const div=document.createElement('div');div.className='comp-row';div.innerHTML=`<span style="font-size:11px;color:var(--dim);min-width:16px;">#${n}</span><input class="comp-inp" placeholder="竞品名称+型号"><button class="rm-btn" onclick="this.parentElement.remove()">✕</button>`;el.appendChild(div);}
+
+    async function save(){
+      const comps=[...document.querySelectorAll('.comp-inp')].map(i=>i.value).filter(Boolean);
+      const data={name:document.getElementById('f_name').value,product_type:document.getElementById('f_type').value,target_market:document.getElementById('f_market').value,target_price:document.getElementById('f_price').value,bom_cost:document.getElementById('f_bom').value,key_feature:document.getElementById('f_feature').value,tech_solution:document.getElementById('f_tech').value,tech_details:document.getElementById('f_techd').value,competitors:comps,user_profile:document.getElementById('f_user').value,notes:document.getElementById('f_notes').value};
+      if(curId){await fetch('/api/products/'+curId+'/update/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});}else{const r=await fetch('/api/products/create/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();curId=j.id;}
+      toast('已保存 ✓','success');await loadList();renderList();
+    }
+
+    async function runAnalysis(){
+      toast('⏳ 正在启动分析引擎...','success');
+      const r=await fetch('/api/products/'+curId+'/run-analysis/');
+      const d=await r.json();
+      if(d.status==='running'){pollStatus();}
+      else{toast('❌ '+d.message,'error');}
+    }
+    let pollTimer=null;
+    async function pollStatus(){
+      const r=await fetch('/api/products/'+curId+'/analysis-status/');
+      const d=await r.json();
+      if(d.status==='running'){
+        toast('⏳ '+d.message,'success');
+        pollTimer=setTimeout(pollStatus,3000);
+      }else if(d.status==='done'){
+        toast('✅ 分析完成！','success');
+        loadList();switchTab('report');
+      }else if(d.status==='error'){
+        toast('❌ '+d.message,'error');
+      }
+    }
+    async function del(){if(!confirm('确定删除？'))return;await fetch('/api/products/'+curId+'/delete/',{method:'POST'});curId=null;await loadList();switchTabUI('edit');document.getElementById('mainContent').innerHTML='<div class="empty-state"><div class="icon">📋</div><p>请选择或创建一个产品</p></div>';toast('已删除','success');}
+
+    function switchTabUI(t){curTab=t;document.querySelectorAll('.tab').forEach(tb=>tb.classList.toggle('active',tb.dataset.tab===t));}
+    async function switchTab(t){switchTabUI(t);if(t==='report'&&curId)await loadReport();else if(t==='report'){document.getElementById('mainContent').innerHTML='<div class="empty-state"><div class="icon">📊</div><p>请先选择产品</p></div>';document.getElementById('toolbarActions').innerHTML='';}}
+
+    async function loadReport(){
+      const r=await fetch('/api/products/'+curId+'/report/');const d=await r.json();
+      document.getElementById('toolbarActions').innerHTML=`<button class="btn primary small" onclick="dlDocx()">📥 下载 Word</button><button class="btn small" onclick="editReport()">✏️ 编辑</button>`;
+      if(d.error){document.getElementById('mainContent').innerHTML=`<div class="empty-state"><div class="icon">📊</div><p>${d.error}</p></div>`;return;}
+      // 分离图表 HTML，避免被 md() 的 &lt;/&gt; 转义破坏
+      let c=d.content, chartH='';
+      const hdr='## 📊 可视化图表\n\n';
+      const idx=c.indexOf(hdr);
+      if(idx>-1){
+        const end=c.indexOf('\n\n---\n\n*报告由 AI Agent',idx+hdr.length);
+        if(end>-1){chartH=c.substring(idx,end);c=c.substring(0,idx)+'CHARTBLOCK12345'+c.substring(end);}
+      }
+      let h='<div class="report-frame">'+md(c)+'</div>';
+      if(chartH)h=h.replace(/<p>CHARTBLOCK12345<\/p>/g,chartH).replace('CHARTBLOCK12345',chartH);
+      document.getElementById('mainContent').innerHTML=h;
+    }
+
+    async function editReport(){const r=await fetch('/api/products/'+curId+'/report/');const d=await r.json();document.getElementById('mainContent').innerHTML=`<textarea id="repEd" style="width:100%;min-height:500px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:16px;font-family:monospace;font-size:13px;border-radius:6px;">${S(d.content||'')}</textarea><button class="btn primary" style="margin-top:10px;width:auto;" onclick="saveReport()">💾 保存报告</button>`;}
+    async function saveReport(){const c=document.getElementById('repEd').value;await fetch('/api/products/'+curId+'/report/save/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:c})});toast('报告已保存 ✓','success');await loadList();loadReport();}
+    function dlDocx(){window.open('/api/products/'+curId+'/report/docx/','_blank');}
+
+    function md(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^### (.+)/gm,'<h3>$1</h3>').replace(/^## (.+)/gm,'<h2>$1</h2>').replace(/^# (.+)/gm,'<h1>$1</h1>').replace(/\|\s*---/g,'<tr>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\|(.+)\|/g,row=>'<tr>'+row.split('|').filter(c=>c.trim()).map(c=>`<td>${c.trim()}</td>`).join('')+'</tr>').replace(/((?:<tr>.*<\/tr>\n?)+)/g,'<table>$1</table>').replace(/---/g,'<hr>').replace(/\n\n/g,'</p><p>').replace(/^(?!<[a-z])(.+)/gm,m=>`<p>${m}</p>`);}
+    function toast(m,t){const el=document.createElement('div');el.className='toast '+t;el.innerHTML=m;document.body.appendChild(el);setTimeout(()=>el.remove(),3000);}
+
+    loadList();
+  </script>
+</body>
+</html>
